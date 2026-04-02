@@ -1,26 +1,13 @@
 
 "use client";
 
-import { useState } from "react";
-import Image from "next/image";   // ← ОЦЕ ДОДАЙ ТУТ
+import ServiceCard from "@/components/ServiceCard";
+import Image from "next/image";   
 
 export default function Home() {
   return (
     <main className="min-h-screen bg-gray-100 text-gray-900">
-      {/* HEADER */}
-      <header className="bg-white shadow">
-        <div className="mx-auto max-w-6xl px-4 py-4 flex items-center justify-between">
-          <div className="font-bold text-xl">AvtoServis</div>
-          <nav className="flex gap-6 text-sm">
-  <a className="hover:text-red-600" href="/about">Про нас</a>
-  <a className="hover:text-red-600" href="#services">Послуги</a>
-  <a className="hover:text-red-600" href="#advantages">Переваги</a>
-  <a className="hover:text-red-600" href="#price">Прайс</a>
-  <a className="hover:text-red-600" href="#faq">FAQ</a>
-  <a className="hover:text-red-600" href="#contacts">Контакти</a>
-</nav>
-        </div>
-      </header>
+      
 
       {/* HERO */}
       <section className="relative h-[600px] flex items-center justify-center text-white">
@@ -55,22 +42,22 @@ export default function Home() {
 
       {/* SERVICES */}
       <section id="services" className="py-16 text-center">
-        <h2 className="text-3xl font-bold mb-12">Наші послуги</h2>
-        <div className="mx-auto max-w-6xl grid md:grid-cols-3 gap-8 px-4">
-          <div className="bg-white p-6 rounded-xl shadow-lg">
-            <h3 className="text-xl font-semibold mb-4">Діагностика</h3>
-            <p>Комп'ютерна перевірка автомобіля та виявлення несправностей.</p>
-          </div>
-          <div className="bg-white p-6 rounded-xl shadow-lg">
-            <h3 className="text-xl font-semibold mb-4">Ремонт двигуна</h3>
-            <p>Капітальний та поточний ремонт двигунів будь-якої складності.</p>
-          </div>
-          <div className="bg-white p-6 rounded-xl shadow-lg">
-            <h3 className="text-xl font-semibold mb-4">Заміна масла</h3>
-            <p>Швидка заміна масла і технічних рідин.</p>
-          </div>
-        </div>
-      </section>
+  <h2 className="text-3xl font-bold mb-12">Наші послуги</h2>
+  <div className="mx-auto max-w-6xl grid md:grid-cols-3 gap-8 px-4">
+    <ServiceCard
+      title="Діагностика"
+      description="Комп'ютерна перевірка автомобіля та виявлення несправностей."
+    />
+    <ServiceCard
+      title="Ремонт двигуна"
+      description="Капітальний та поточний ремонт двигунів будь-якої складності."
+    />
+    <ServiceCard
+      title="Заміна масла"
+      description="Швидка заміна масла і технічних рідин."
+    />
+  </div>
+</section>
 
       {/* ADVANTAGES */}
       <section id="advantages" className="py-16 bg-white">
@@ -257,10 +244,7 @@ export default function Home() {
   </div>
 </section>
 
-      {/* FOOTER */}
-      <footer className="bg-black text-white py-6 text-center">
-        <p>© {new Date().getFullYear()} AvtoServis. Твоя машина в професійних руках.</p>
-      </footer>
+      
     </main>
   );
 }
