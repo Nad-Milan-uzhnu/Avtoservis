@@ -4,12 +4,14 @@ import { use, useEffect, useState } from 'react'
 import Link from 'next/link'
 
 type Service = {
-  id: number
+  _id: string
   name: string
   description: string
   price: number
   category: string
   available: boolean
+  createdAt?: string
+  updatedAt?: string
 }
 
 export default function ServiceDetailPage({
@@ -35,6 +37,7 @@ export default function ServiceDetailPage({
           if (response.status === 404) {
             throw new Error('Послугу не знайдено')
           }
+
           throw new Error('Помилка завантаження послуги')
         }
 
@@ -90,16 +93,15 @@ export default function ServiceDetailPage({
       </Link>
 
       <div className="mt-4 rounded-xl border border-gray-200 bg-white p-8 shadow-md">
-        {/* 🔥 ОНОВЛЕНИЙ БЛОК З КНОПКОЮ РЕДАГУВАННЯ */}
         <div className="mb-6 flex items-start justify-between gap-4">
           <div>
             <h1 className="text-3xl font-bold text-black">{service.name}</h1>
-            <p className="mt-2 text-gray-600">ID: {service.id}</p>
+            <p className="mt-2 text-gray-600">ID: {service._id}</p>
           </div>
 
           <div className="flex items-center gap-3">
             <Link
-              href={`/dashboard/services/${service.id}/edit`}
+              href={`/dashboard/services/${service._id}/edit`}
               className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700"
             >
               Редагувати

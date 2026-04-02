@@ -1,8 +1,21 @@
-import { NextResponse } from 'next/server'
+import dbConnect from '@/lib/db'
 
 export async function GET() {
-  return NextResponse.json({
-    message: 'API працює! Avtoservis',
-    timestamp: new Date().toISOString()
-  })
+  try {
+    await dbConnect()
+
+    return Response.json({
+      message: 'MongoDB підключено!',
+      status: 'ok',
+      timestamp: new Date().toISOString(),
+    })
+  } catch (error) {
+    return Response.json(
+      {
+        message: 'Помилка підключення до MongoDB',
+        error: error instanceof Error ? error.message : 'Невідома помилка',
+      },
+      { status: 500 }
+    )
+  }
 }

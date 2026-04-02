@@ -35,9 +35,12 @@ export default function NewServicePage() {
         body: JSON.stringify(data),
       })
 
+      const result = await response.json()
+
       if (!response.ok) {
-        const result = await response.json()
-        throw new Error(result.error || 'Помилка створення послуги')
+        throw new Error(
+          result.errors?.join(', ') || result.error || 'Помилка створення послуги'
+        )
       }
 
       router.push('/dashboard/services')

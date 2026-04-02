@@ -4,12 +4,17 @@ import { useEffect, useState } from 'react'
 import Link from 'next/link'
 
 type Service = {
-  id: number
+  _id: string
   name: string
   description: string
   price: number
   category: string
   available: boolean
+}
+
+type ServicesResponse = {
+  count: number
+  services: Service[]
 }
 
 export default function ServicesPage() {
@@ -28,8 +33,8 @@ export default function ServicesPage() {
         throw new Error('Помилка завантаження послуг')
       }
 
-      const data: Service[] = await response.json()
-      setServices(data)
+      const data: ServicesResponse = await response.json()
+      setServices(data.services)
     } catch (err) {
       if (err instanceof Error) {
         setError(err.message)
@@ -45,7 +50,7 @@ export default function ServicesPage() {
     fetchServices()
   }, [])
 
-  async function handleDelete(id: number) {
+  async function handleDelete(id: string) {
     const confirmed = window.confirm('Видалити цю послугу?')
     if (!confirmed) return
 
@@ -130,10 +135,13 @@ export default function ServicesPage() {
 
           <tbody>
             {services.map((service) => (
-              <tr key={service.id} className="border-t border-gray-200 hover:bg-gray-50">
+              <tr
+                key={service._id}
+                className="border-t border-gray-200 hover:bg-gray-50"
+              >
                 <td className="px-6 py-4 font-medium text-black">
                   <Link
-                    href={`/dashboard/services/${service.id}`}
+                    href={`/dashboard/services/${service._id}`}
                     className="text-blue-600 hover:text-blue-800 hover:underline"
                   >
                     {service.name}
@@ -159,22 +167,22 @@ export default function ServicesPage() {
                 </td>
 
                 <td className="px-6 py-4">
-  <div className="flex items-center gap-3">
-    <Link
-      href={`/dashboard/services/${service.id}/edit`}
-      className="font-medium text-blue-600 hover:text-blue-800 hover:underline"
-    >
-      Редагувати
-    </Link>
+                  <div className="flex items-center gap-3">
+                    <Link
+                      href={`/dashboard/services/${service._id}/edit`}
+                      className="font-medium text-blue-600 hover:text-blue-800 hover:underline"
+                    >
+                      Редагувати
+                    </Link>
 
-    <button
-      onClick={() => handleDelete(service.id)}
-      className="font-medium text-red-600 hover:text-red-800 hover:underline"
-    >
-      Видалити
-    </button>
-  </div>
-</td>
+                    <button
+                      onClick={() => handleDelete(service._id)}
+                      className="font-medium text-red-600 hover:text-red-800 hover:underline"
+                    >
+                      Видалити
+                    </button>
+                  </div>
+                </td>
               </tr>
             ))}
           </tbody>

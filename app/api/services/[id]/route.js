@@ -1,76 +1,86 @@
-import { NextResponse } from 'next/server'
-import { getServiceById, updateService, deleteService } from '@/lib/services'
+import dbConnect from '@/lib/db'
+import Service from '@/lib/models/Service'
 
-// GET /api/services/[id] — одна послуга за ID
+// GET /api/services/:id
 export async function GET(request, { params }) {
-  const { id } = await params
-
-  const service = getServiceById(id)
-
-  if (!service) {
-    return NextResponse.json(
-      { error: 'Послугу не знайдено' },
-      { status: 404 }
-    )
-  }
-
-  return NextResponse.json(service)
-}
-
-// PUT /api/services/[id] — оновлення послуги
-export async function PUT(request, { params }) {
+  await dbConnect()
   const { id } = await params
 
   try {
-    const body = await request.json()
+    const service = await Service.findById(id)
 
-    if (!body.name || !body.category || !body.price) {
-      return NextResponse.json(
-        { error: 'Поля name, category та price є обовʼязковими' },
-        { status: 400 }
-      )
-    }
-
-    if (typeof body.price !== 'number' || body.price <= 0) {
-      return NextResponse.json(
-        { error: 'Ціна має бути додатнім числом' },
-        { status: 400 }
-      )
-    }
-
-    const updated = updateService(id, body)
-
-    if (!updated) {
-      return NextResponse.json(
+    if (!service) {
+      return Response.json(
         { error: 'Послугу не знайдено' },
         { status: 404 }
       )
     }
 
-    return NextResponse.json(updated)
+    return Response.json(service)
   } catch (error) {
-    return NextResponse.json(
-      { error: 'Невалідний JSON' },
+    return Response.json(
+      { error: 'Невалідний ID' },
       { status: 400 }
     )
   }
 }
 
-// DELETE /api/services/[id] — видалення послуги
-export async function DELETE(request, { params }) {
+// PUT /api/services/:id
+export async function PUT(request, { params }) {
+  await dbConnect()
   const { id } = await params
 
-  const deleted = deleteService(id)
+  try {
+    const body = await request.json()
 
-  if (!deleted) {
-    return NextResponse.json(
-      { error: 'Послугу не знайдено' },
-      { status: 404 }
+    const service = await Service.findByIdAndUpdate(id, body, {
+      new: true,
+      runValidators: true,
+    })
+
+    if (!service) {
+      return Response.json(
+        { error: 'Послугу не знайдено' },
+        { status: 404 }
+      )
+    }
+
+    return Response.json(service)
+  } catch (error) {
+    if (error.name === 'ValidationError') {
+      const messages = Object.values(error.errors).map((err) => err.message)
+      return Response.json({ errors: messages }, { status: 400 })
+    }
+
+    return Response.json(
+      { error: 'Помилка сервера' },
+      { status: 500 }
     )
   }
+}
 
-  return NextResponse.json({
-    message: `Послугу "${deleted.name}" видалено`,
-    deleted
-  })
+// DELETE /api/services/:id
+export async function DELETE(request, { params }) {
+  await dbConnect()
+  const { id } = await params
+
+  try {
+    const service = await Service.findByIdAndDelete(id)
+
+    if (!service) {
+      return Response.json(
+        { error: 'Послугу не знайдено' },
+        { status: 404 }
+      )
+    }
+
+    return Response.json({
+      message: `Послугу "${service.name}" видалено`,
+    })
+  } catch (error) {
+    return Response.json(
+      { error: 'Невалідний ID' },
+      { status: 400 }
+    )
+  }
 }

@@ -1,56 +1,52 @@
-import { NextResponse } from 'next/server'
-import { services, addService } from '@/lib/services'
+import dbConnect from '@/lib/db'
+import Service from '@/lib/models/Service'
 
-// GET /api/services — список послуг (з фільтрацією)
+// GET /api/services
+// GET /api/services?category=Ремонт
+// GET /api/services?search=заміна
 export async function GET(request) {
+  await dbConnect()
+
   const { searchParams } = new URL(request.url)
   const category = searchParams.get('category')
   const search = searchParams.get('search')
 
-  let result = [...services]
+  const filter = {}
 
-  // Фільтр по категорії
   if (category && category !== 'Всі') {
-    result = result.filter(service => service.category === category)
+    filter.category = category
   }
 
-  // Пошук по назві
   if (search) {
-    result = result.filter(service =>
-      service.name.toLowerCase().includes(search.toLowerCase())
-    )
+    filter.name = { $regex: search, $options: 'i' }
   }
 
-  return NextResponse.json(result)
+  const services = await Service.find(filter).sort({ createdAt: -1 })
+
+  return Response.json({
+    count: services.length,
+    services,
+  })
 }
 
-// POST /api/services — створення нової послуги
+// POST /api/services
 export async function POST(request) {
+  await dbConnect()
+
   try {
     const body = await request.json()
+    const service = await Service.create(body)
 
-    // Валідація
-    if (!body.name || !body.category || !body.price) {
-      return NextResponse.json(
-        { error: 'Поля name, category та price є обовʼязковими' },
-        { status: 400 }
-      )
-    }
-
-    if (typeof body.price !== 'number' || body.price <= 0) {
-      return NextResponse.json(
-        { error: 'Ціна має бути додатнім числом' },
-        { status: 400 }
-      )
-    }
-
-    const newService = addService(body)
-
-    return NextResponse.json(newService, { status: 201 })
+    return Response.json(service, { status: 201 })
   } catch (error) {
-    return NextResponse.json(
-      { error: 'Невалідний JSON' },
-      { status: 400 }
+    if (error.name === 'ValidationError') {
+      const messages = Object.values(error.errors).map((err) => err.message)
+      return Response.json({ errors: messages }, { status: 400 })
+    }
+
+    return Response.json(
+      { error: 'Помилка сервера' },
+      { status: 500 }
     )
   }
 }
