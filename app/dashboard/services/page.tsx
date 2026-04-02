@@ -1,4 +1,5 @@
 import Link from "next/link";
+import FavoriteButton from "../../../components/FavoriteButton";
 
 const services = [
   {
@@ -61,9 +62,10 @@ export default function ServicesPage() {
           <tbody className="divide-y divide-gray-200">
             {services.map((service) => (
               <tr key={service.id} className="hover:bg-gray-50 transition">
-                <td className="px-6 py-4 font-medium text-gray-900">
-                  {service.name}
-                </td>
+                <td className="px-6 py-4 font-medium text-gray-900 flex items-center gap-2">
+  {service.name}
+  <FavoriteButton serviceId={service.id} />
+</td>
                 <td className="px-6 py-4 text-gray-800">
                   {service.price} грн
                 </td>
