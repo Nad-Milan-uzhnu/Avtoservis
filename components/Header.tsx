@@ -1,51 +1,77 @@
-import Link from "next/link";
+'use client'
+
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+import { useSession, signOut } from 'next-auth/react'
+
+const navLinks = [
+  { href: '/', label: 'Головна' },
+  { href: '/about', label: 'Про нас' },
+  { href: '/services', label: 'Послуги' },
+]
 
 export default function Header() {
+  const pathname = usePathname()
+  const { data: session, status } = useSession()
+
   return (
-    <header className="sticky top-0 z-50 border-b bg-white/80 backdrop-blur">
-      <div className="mx-auto max-w-6xl px-4 py-4 flex justify-between items-center">
-        <Link
-          href="/"
-          className="text-xl font-bold text-red-600 hover:text-red-700 transition"
-        >
+    <header className="bg-black text-white py-4">
+      <div className="mx-auto flex max-w-6xl items-center justify-between px-6">
+        <Link href="/" className="text-xl font-bold text-red-500">
           AvtoServis
         </Link>
 
-        <nav>
-          <ul className="flex gap-6 text-sm font-medium">
-            <li>
-              <Link href="/" className="hover:text-red-600 transition">
-                Головна
+        <nav className="flex items-center gap-6">
+          {navLinks.map((link) => {
+            const isActive =
+              link.href === '/'
+                ? pathname === '/'
+                : pathname.startsWith(link.href)
+
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                className={`transition ${
+                  isActive
+                    ? 'text-red-400'
+                    : 'text-white hover:text-gray-300'
+                }`}
+              >
+                {link.label}
               </Link>
-            </li>
-            <li>
-              <Link href="/about" className="hover:text-red-600 transition">
-                Про нас
+            )
+          })}
+
+          {/* 🔐 Авторизація */}
+          {status === 'loading' ? (
+            <span className="text-gray-400">...</span>
+          ) : session ? (
+            <div className="flex items-center gap-4">
+              <Link
+                href="/dashboard"
+                className="text-gray-300 hover:text-white"
+              >
+                {session.user?.name}
               </Link>
-            </li>
-            <li>
-              <Link href="/#services" className="hover:text-red-600 transition">
-                Послуги
-              </Link>
-            </li>
-            <li>
-              <Link href="/#contacts" className="hover:text-red-600 transition">
-                Контакти
-              </Link>
-            </li>
-            <li>
-            <Link href="/services" className="hover:text-red-600 transition">
-                Послуги
-                </Link>
-            </li>
-            <li>
-                <Link href="/menu" className="hover:text-red-600 transition">
-    Меню
-                    </Link>
-            </li>
-          </ul>
+
+              <button
+                onClick={() => signOut({ callbackUrl: '/' })}
+                className="rounded bg-red-600 px-3 py-1 text-sm hover:bg-red-500"
+              >
+                Вийти
+              </button>
+            </div>
+          ) : (
+            <Link
+              href="/auth/login"
+              className="rounded bg-red-600 px-4 py-2 hover:bg-red-500"
+            >
+              Увійти
+            </Link>
+          )}
         </nav>
       </div>
     </header>
-  );
+  )
 }
