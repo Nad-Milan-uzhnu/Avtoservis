@@ -1,5 +1,7 @@
 import dbConnect from '@/lib/db'
 import Service from '@/lib/models/Service'
+import User from '@/lib/models/User'
+import bcrypt from 'bcryptjs'
 
 const initialServices = [
   {
@@ -53,9 +55,41 @@ export async function GET() {
     await Service.deleteMany({})
     const services = await Service.create(initialServices)
 
+    await User.deleteMany({})
+
+    const hashedPassword = await bcrypt.hash('password123', 10)
+
+    const users = await User.create([
+      {
+        name: 'Адміністратор',
+        email: 'admin@test.com',
+        password: hashedPassword,
+        role: 'admin',
+      },
+      {
+        name: 'Користувач',
+        email: 'user@test.com',
+        password: hashedPassword,
+        role: 'user',
+      },
+    ])
+
     return Response.json({
-      message: `Базу наповнено: ${services.length} послуг`,
-      services,
+      message: 'Seed виконано',
+      services: services.length,
+      users: users.length,
+      testAccounts: [
+        {
+          email: 'admin@test.com',
+          password: 'password123',
+          role: 'admin',
+        },
+        {
+          email: 'user@test.com',
+          password: 'password123',
+          role: 'user',
+        },
+      ],
     })
   } catch (error) {
     return Response.json(

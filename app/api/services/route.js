@@ -1,5 +1,6 @@
 import dbConnect from '@/lib/db'
 import Service from '@/lib/models/Service'
+import { authorize } from "@/lib/authorize";
 
 // GET /api/services
 // GET /api/services?category=Ремонт
@@ -31,6 +32,8 @@ export async function GET(request) {
 
 // POST /api/services
 export async function POST(request) {
+  const { session, error } = await authorize("admin");
+if (error) return error;
   await dbConnect()
 
   try {

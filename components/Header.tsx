@@ -53,6 +53,15 @@ export default function Header() {
                 className="text-gray-300 hover:text-white"
               >
                 {session.user?.name}
+<span
+  className={`ml-2 rounded px-2 py-0.5 text-xs ${
+    (session.user as any)?.role === 'admin'
+      ? 'bg-red-600 text-white'
+      : 'bg-gray-700 text-white'
+  }`}
+>
+  {(session.user as any)?.role}
+</span>
               </Link>
 
               <button
@@ -64,7 +73,7 @@ export default function Header() {
             </div>
           ) : (
             <Link
-              href="/auth/login"
+              href="/login"
               className="rounded bg-red-600 px-4 py-2 hover:bg-red-500"
             >
               Увійти

@@ -1,5 +1,6 @@
 import dbConnect from '@/lib/db'
 import Service from '@/lib/models/Service'
+import { authorize } from '@/lib/authorize'
 
 // GET /api/services/:id
 export async function GET(request, { params }) {
@@ -27,6 +28,9 @@ export async function GET(request, { params }) {
 
 // PUT /api/services/:id
 export async function PUT(request, { params }) {
+  const { session, error } = await authorize("admin")
+  if (error) return error
+
   await dbConnect()
   const { id } = await params
 
@@ -61,6 +65,9 @@ export async function PUT(request, { params }) {
 
 // DELETE /api/services/:id
 export async function DELETE(request, { params }) {
+  const { session, error } = await authorize("admin")
+  if (error) return error
+
   await dbConnect()
   const { id } = await params
 

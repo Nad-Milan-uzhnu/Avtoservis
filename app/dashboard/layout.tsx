@@ -7,8 +7,8 @@ const links = [
   { href: "/dashboard", label: "Огляд" },
   { href: "/dashboard/services", label: "Послуги" },
   { href: "/dashboard/appointments", label: "Записи" },
+  { href: "/dashboard/users", label: "Користувачі" },
 ];
-
 export default function DashboardLayout({
   children,
 }: {
