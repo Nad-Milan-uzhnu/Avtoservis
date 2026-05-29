@@ -1,10 +1,10 @@
 import dbConnect from '@/lib/db'
 import Service from '@/lib/models/Service'
-import { authorize } from "@/lib/authorize";
+import { authorize } from '@/lib/authorize'
+import { createServiceSchema } from '@/lib/validations/service'
+import { sanitizeObject } from '@/lib/sanitize'
 
 // GET /api/services
-// GET /api/services?category=Ремонт
-// GET /api/services?search=заміна
 export async function GET(request) {
   await dbConnect()
 
@@ -32,21 +32,27 @@ export async function GET(request) {
 
 // POST /api/services
 export async function POST(request) {
-  const { session, error } = await authorize("admin");
-if (error) return error;
+  const { session, error } = await authorize('admin')
+  if (error) return error
+
   await dbConnect()
 
   try {
     const body = await request.json()
-    const service = await Service.create(body)
 
-    return Response.json(service, { status: 201 })
-  } catch (error) {
-    if (error.name === 'ValidationError') {
-      const messages = Object.values(error.errors).map((err) => err.message)
+    const result = createServiceSchema.safeParse(body)
+
+    if (!result.success) {
+      const messages = result.error.errors.map((e) => e.message)
       return Response.json({ errors: messages }, { status: 400 })
     }
 
+    const sanitized = sanitizeObject(result.data)
+
+const service = await Service.create(sanitized)
+
+    return Response.json(service, { status: 201 })
+  } catch (error) {
     return Response.json(
       { error: 'Помилка сервера' },
       { status: 500 }

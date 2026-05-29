@@ -1,6 +1,8 @@
 import dbConnect from '@/lib/db'
 import Service from '@/lib/models/Service'
 import { authorize } from '@/lib/authorize'
+import { updateServiceSchema } from '@/lib/validations/service'
+import { sanitizeObject } from '@/lib/sanitize'
 
 // GET /api/services/:id
 export async function GET(request, { params }) {
@@ -28,7 +30,7 @@ export async function GET(request, { params }) {
 
 // PUT /api/services/:id
 export async function PUT(request, { params }) {
-  const { session, error } = await authorize("admin")
+  const { session, error } = await authorize('admin')
   if (error) return error
 
   await dbConnect()
@@ -37,7 +39,16 @@ export async function PUT(request, { params }) {
   try {
     const body = await request.json()
 
-    const service = await Service.findByIdAndUpdate(id, body, {
+    const result = updateServiceSchema.safeParse(body)
+
+    if (!result.success) {
+      const messages = result.error.errors.map((e) => e.message)
+      return Response.json({ errors: messages }, { status: 400 })
+    }
+
+    const sanitized = sanitizeObject(result.data)
+
+const service = await Service.findByIdAndUpdate(id, sanitized, {
       new: true,
       runValidators: true,
     })
@@ -51,11 +62,6 @@ export async function PUT(request, { params }) {
 
     return Response.json(service)
   } catch (error) {
-    if (error.name === 'ValidationError') {
-      const messages = Object.values(error.errors).map((err) => err.message)
-      return Response.json({ errors: messages }, { status: 400 })
-    }
-
     return Response.json(
       { error: 'Помилка сервера' },
       { status: 500 }
@@ -65,7 +71,7 @@ export async function PUT(request, { params }) {
 
 // DELETE /api/services/:id
 export async function DELETE(request, { params }) {
-  const { session, error } = await authorize("admin")
+  const { session, error } = await authorize('admin')
   if (error) return error
 
   await dbConnect()
