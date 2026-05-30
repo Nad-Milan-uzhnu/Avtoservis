@@ -1,45 +1,52 @@
 'use client'
 
-import { useState } from 'react'
 import { signIn } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { toast } from 'sonner'
+import { loginSchema } from '../lib/validations/auth'
+import FormField from '@/components/forms/FormField'
+
+type LoginFormData = {
+  email: string
+  password: string
+}
 
 export default function LoginForm() {
   const router = useRouter()
 
-  const [formData, setFormData] = useState({
-    email: '',
-    password: '',
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<LoginFormData>({
+    resolver: zodResolver(loginSchema),
+    defaultValues: {
+      email: '',
+      password: '',
+    },
   })
 
-  const [error, setError] = useState<string | null>(null)
-  const [isLoading, setIsLoading] = useState(false)
-
-  function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    })
-  }
-
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    setError(null)
-    setIsLoading(true)
-
+  async function onSubmit(data: LoginFormData) {
     const result = await signIn('credentials', {
-      email: formData.email,
-      password: formData.password,
+      email: data.email,
+      password: data.password,
       redirect: false,
     })
 
     if (result?.error) {
-      setError('Невірний email або пароль')
-      setIsLoading(false)
+      setError('password', {
+        type: 'server',
+        message: 'Невірний email або пароль',
+      })
+      toast.error('Не вдалося увійти')
       return
     }
 
+    toast.success('Вхід виконано')
     router.push('/dashboard')
     router.refresh()
   }
@@ -49,39 +56,31 @@ export default function LoginForm() {
       <div className="rounded-lg bg-white p-8 shadow text-black">
         <h1 className="mb-6 text-center text-2xl font-bold">Вхід</h1>
 
-        {error && (
-          <div className="mb-4 rounded border border-red-200 bg-red-50 px-4 py-3 text-red-700">
-            {error}
-          </div>
-        )}
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          <FormField label="Email" error={errors.email?.message}>
+            <input
+              type="email"
+              placeholder="Email"
+              {...register('email')}
+              className="w-full rounded border px-4 py-2"
+            />
+          </FormField>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <input
-            type="email"
-            name="email"
-            placeholder="Email"
-            value={formData.email}
-            onChange={handleChange}
-            required
-            className="w-full rounded border px-4 py-2"
-          />
-
-          <input
-            type="password"
-            name="password"
-            placeholder="Пароль"
-            value={formData.password}
-            onChange={handleChange}
-            required
-            className="w-full rounded border px-4 py-2 text-black"
-          />
+          <FormField label="Пароль" error={errors.password?.message}>
+            <input
+              type="password"
+              placeholder="Пароль"
+              {...register('password')}
+              className="w-full rounded border px-4 py-2 text-black"
+            />
+          </FormField>
 
           <button
             type="submit"
-            disabled={isLoading}
-            className="w-full rounded bg-black py-2 text-white"
+            disabled={isSubmitting}
+            className="w-full rounded bg-black py-2 text-white disabled:opacity-50"
           >
-            {isLoading ? 'Вхід...' : 'Увійти'}
+            {isSubmitting ? 'Вхід...' : 'Увійти'}
           </button>
         </form>
 

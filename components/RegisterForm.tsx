@@ -1,76 +1,85 @@
 'use client'
 
-import { useState } from 'react'
 import { signIn } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
+import { useForm } from 'react-hook-form'
+import { zodResolver } from '@hookform/resolvers/zod'
+import { toast } from 'sonner'
+
+import { registerFormSchema } from '@/lib/validations/auth'
+import FormField from '@/components/forms/FormField'
+
+type RegisterFormData = {
+  name: string
+  email: string
+  password: string
+  confirmPassword: string
+}
 
 export default function RegisterForm() {
   const router = useRouter()
 
-  const [formData, setFormData] = useState({
-    name: '',
-    email: '',
-    password: '',
-    confirmPassword: '',
+  const {
+    register,
+    handleSubmit,
+    setError,
+    formState: { errors, isSubmitting },
+  } = useForm<RegisterFormData>({
+    resolver: zodResolver(registerFormSchema),
+    defaultValues: {
+      name: '',
+      email: '',
+      password: '',
+      confirmPassword: '',
+    },
   })
 
-  const [error, setError] = useState<string | null>(null)
-  const [isLoading, setIsLoading] = useState(false)
-
-  function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    })
-  }
-
-  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    setError(null)
-
-    if (formData.password !== formData.confirmPassword) {
-      setError('Паролі не збігаються')
-      return
-    }
-
-    setIsLoading(true)
-
+  async function onSubmit(data: RegisterFormData) {
     try {
       const res = await fetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          name: formData.name,
-          email: formData.email,
-          password: formData.password,
+          name: data.name,
+          email: data.email,
+          password: data.password,
         }),
       })
 
-      const data = await res.json()
+      const body = await res.json().catch(() => ({}))
+
+      if (res.status === 409) {
+        setError('email', {
+          type: 'server',
+          message: body.error || 'Email вже існує',
+        })
+        toast.error('Email вже зайнятий')
+        return
+      }
 
       if (!res.ok) {
-        setError(data.error || 'Помилка реєстрації')
-        setIsLoading(false)
+        toast.error(body.error || 'Помилка реєстрації')
         return
       }
 
       const result = await signIn('credentials', {
-        email: formData.email,
-        password: formData.password,
+        email: data.email,
+        password: data.password,
         redirect: false,
       })
 
       if (result?.error) {
-        router.push('/auth/login')
+        toast.warning('Реєстрація успішна, але не вдалося увійти')
+        router.push('/login')
         return
       }
 
+      toast.success('Реєстрація успішна!')
       router.push('/dashboard')
       router.refresh()
     } catch {
-      setError('Щось пішло не так')
-      setIsLoading(false)
+      toast.error('Щось пішло не так')
     }
   }
 
@@ -81,67 +90,61 @@ export default function RegisterForm() {
           Реєстрація
         </h1>
 
-        {error && (
-          <div className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-red-700">
-            {error}
-          </div>
-        )}
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          <FormField label="Ім’я" error={errors.name?.message}>
+            <input
+              type="text"
+              placeholder="Ім’я"
+              {...register('name')}
+              className="w-full rounded-lg border border-gray-300 px-4 py-3 text-black placeholder-gray-500 outline-none focus:border-black"
+            />
+          </FormField>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <input
-            type="text"
-            name="name"
-            placeholder="Ім’я"
-            value={formData.name}
-            onChange={handleChange}
-            required
-            className="w-full rounded-lg border border-gray-300 px-4 py-3 text-black placeholder-gray-500 outline-none focus:border-black"
-          />
+          <FormField label="Email" error={errors.email?.message}>
+            <input
+              type="email"
+              placeholder="Email"
+              {...register('email')}
+              className="w-full rounded-lg border border-gray-300 px-4 py-3 text-black placeholder-gray-500 outline-none focus:border-black"
+            />
+          </FormField>
 
-          <input
-            type="email"
-            name="email"
-            placeholder="Email"
-            value={formData.email}
-            onChange={handleChange}
-            required
-            className="w-full rounded-lg border border-gray-300 px-4 py-3 text-black placeholder-gray-500 outline-none focus:border-black"
-          />
+          <FormField label="Пароль" error={errors.password?.message}>
+            <input
+              type="password"
+              placeholder="Пароль"
+              {...register('password')}
+              className="w-full rounded-lg border border-gray-300 px-4 py-3 text-black placeholder-gray-500 outline-none focus:border-black"
+            />
+          </FormField>
 
-          <input
-            type="password"
-            name="password"
-            placeholder="Пароль"
-            value={formData.password}
-            onChange={handleChange}
-            required
-            minLength={6}
-            className="w-full rounded-lg border border-gray-300 px-4 py-3 text-black placeholder-gray-500 outline-none focus:border-black"
-          />
-
-          <input
-            type="password"
-            name="confirmPassword"
-            placeholder="Підтвердження пароля"
-            value={formData.confirmPassword}
-            onChange={handleChange}
-            required
-            minLength={6}
-            className="w-full rounded-lg border border-gray-300 px-4 py-3 text-black placeholder-gray-500 outline-none focus:border-black"
-          />
+          <FormField
+            label="Підтвердження пароля"
+            error={errors.confirmPassword?.message}
+          >
+            <input
+              type="password"
+              placeholder="Підтвердження пароля"
+              {...register('confirmPassword')}
+              className="w-full rounded-lg border border-gray-300 px-4 py-3 text-black placeholder-gray-500 outline-none focus:border-black"
+            />
+          </FormField>
 
           <button
             type="submit"
-            disabled={isLoading}
+            disabled={isSubmitting}
             className="w-full rounded-lg bg-black py-3 font-medium text-white hover:bg-gray-800 disabled:opacity-50"
           >
-            {isLoading ? 'Реєстрація...' : 'Зареєструватися'}
+            {isSubmitting ? 'Реєстрація...' : 'Зареєструватися'}
           </button>
         </form>
 
         <p className="mt-6 text-center text-gray-700">
           Вже маєте акаунт?{' '}
-          <Link href="/auth/login" className="font-medium text-blue-600 hover:underline">
+          <Link
+            href="/login"
+            className="font-medium text-blue-600 hover:underline"
+          >
             Увійти
           </Link>
         </p>
