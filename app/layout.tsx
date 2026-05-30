@@ -14,9 +14,55 @@ const geistMono = Geist_Mono({
   subsets: ['latin'],
 })
 
+const siteUrl =
+  process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3000'
+
 export const metadata: Metadata = {
-  title: 'AvtoServis by Fedorovich',
-  description: 'Професійний автосервіс в Ужгороді',
+  metadataBase: new URL(siteUrl),
+
+  title: {
+    default: 'AvtoServis',
+    template: '%s | AvtoServis',
+  },
+
+  description:
+    'Професійний ремонт та обслуговування автомобілів в Ужгороді.',
+
+  keywords: [
+    'автосервіс',
+    'ремонт авто',
+    'Ужгород',
+    'діагностика авто',
+    'заміна масла',
+  ],
+
+  authors: [{ name: 'AvtoServis' }],
+
+  openGraph: {
+    type: 'website',
+    locale: 'uk_UA',
+    url: '/',
+    siteName: 'AvtoServis',
+    title: 'AvtoServis',
+    description:
+      'Професійний ремонт та обслуговування автомобілів в Ужгороді.',
+    images: [
+      {
+        url: '/og-image.svg',
+        width: 1200,
+        height: 630,
+        alt: 'AvtoServis',
+      },
+    ],
+  },
+
+  twitter: {
+    card: 'summary_large_image',
+    title: 'AvtoServis',
+    description:
+      'Професійний ремонт та обслуговування автомобілів в Ужгороді.',
+    images: ['/og-image.svg'],
+  },
 }
 
 export default function RootLayout({

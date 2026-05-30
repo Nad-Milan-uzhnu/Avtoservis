@@ -52,40 +52,39 @@ const serviceSchema = new Schema<IService>(
   }
 )
 
-serviceSchema.pre('findOneAndDelete', async function (next) {
+serviceSchema.pre('findOneAndDelete', async function () {
   const doc = await this.model.findOne(this.getFilter())
 
-  if (doc) {
-    const OrderItem = mongoose.models.OrderItem
-    const Order = mongoose.models.Order
+  if (!doc) return
 
-    if (OrderItem && Order) {
-      const affectedOrders = await OrderItem.find({
-        service: doc._id,
-      }).distinct('order')
+  const OrderItem = mongoose.models.OrderItem
+  const Order = mongoose.models.Order
 
-      await OrderItem.deleteMany({
-        service: doc._id,
+  if (!OrderItem || !Order) return
+
+  const affectedOrders = await OrderItem.find({
+    service: doc._id,
+  }).distinct('order')
+
+  await OrderItem.deleteMany({
+    service: doc._id,
+  })
+
+  for (const orderId of affectedOrders) {
+    const left = await OrderItem.countDocuments({
+      order: orderId,
+    })
+
+    if (left === 0) {
+      await Order.deleteOne({
+        _id: orderId,
       })
-
-      for (const orderId of affectedOrders) {
-        const left = await OrderItem.countDocuments({
-          order: orderId,
-        })
-
-        if (left === 0) {
-          await Order.deleteOne({
-            _id: orderId,
-          })
-        }
-      }
     }
   }
-
-  next()
 })
 
-const Service: Model<IService> =
-  models.Service || model<IService>('Service', serviceSchema)
+const Service =
+  (models.Service as Model<IService>) ||
+  model<IService>('Service', serviceSchema)
 
 export default Service
