@@ -52,6 +52,39 @@ const serviceSchema = new Schema<IService>(
   }
 )
 
+serviceSchema.pre('findOneAndDelete', async function (next) {
+  const doc = await this.model.findOne(this.getFilter())
+
+  if (doc) {
+    const OrderItem = mongoose.models.OrderItem
+    const Order = mongoose.models.Order
+
+    if (OrderItem && Order) {
+      const affectedOrders = await OrderItem.find({
+        service: doc._id,
+      }).distinct('order')
+
+      await OrderItem.deleteMany({
+        service: doc._id,
+      })
+
+      for (const orderId of affectedOrders) {
+        const left = await OrderItem.countDocuments({
+          order: orderId,
+        })
+
+        if (left === 0) {
+          await Order.deleteOne({
+            _id: orderId,
+          })
+        }
+      }
+    }
+  }
+
+  next()
+})
+
 const Service: Model<IService> =
   models.Service || model<IService>('Service', serviceSchema)
 
